@@ -1,0 +1,39 @@
+name: google-service-ip-ranges
+
+services:
+  # Downloads goog.json and cloud.json once a day and writes lists/google-service-ip-ranges.txt. The only service with internet access.
+  sync:
+    build: ./sync
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Istanbul}
+      SYNC_INTERVAL_MINUTES: ${SYNC_INTERVAL_MINUTES:-1440}
+      HEALTH_MAX_AGE_MINUTES: ${HEALTH_MAX_AGE_MINUTES:-1560}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-}
+    volumes:
+      - data:/data
+    networks: [egress]
+
+  # HTTPS only; serves google-service-ip-ranges.txt and status.json read-only.
+  nginx:
+    build: ./nginx
+    restart: unless-stopped
+    depends_on: [sync]
+    ports:
+      - "${HTTPS_PORT:-1819}:443"
+    environment:
+      TZ: ${TZ:-Europe/Istanbul}
+      CERT_CN: ${CERT_CN:-google-service-ip-ranges}
+      CERT_IP: ${CERT_IP:-}
+    volumes:
+      - data:/srv/data:ro
+      - ./certs:/certs
+    networks: [frontend]
+
+volumes:
+  data:
+
+networks:
+  egress: {}
+  frontend: {}
