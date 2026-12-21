@@ -1,4 +1,4 @@
-FROM nginx:1.30-alpine
+FROM nginx:1.31-alpine
 
 # openssl: generates the CA and the server certificate on first start
 RUN apk add --no-cache openssl tzdata && rm -f /etc/nginx/conf.d/default.conf
